@@ -40,23 +40,34 @@ modeller vägs in innan data visar att de är bättre än strecken (se Beslutsre
 - [x] Generalrepetition (2 november): en riktig V75-omgång (Solvalla 11 oktober 2025) daterad 28 november 2026 och
   visad i appen. 7 avdelningar, 60 öre per rad, rättning 7–5 rätt, förslagen utan experter och Hästkoll och
   backtestet fungerar i mobil och dator. Backtestet fick perioden "Bara nya V75", som visas från första avgjorda omgången.
-- [ ] Veckan före: kontrollera att `/products/V75` har en kommande omgång och att appen visar den med 7
-  avdelningar, 60 öre per rad och utdelning för 7–5 rätt.
-- [ ] Kontrollera att experternas V75-kuponger hittas (Fem tippar V75 m.fl.) och att namnen blir rätt.
-- [ ] Lördag 28 november: följ driftstatusen. Första V75 utan V85-historik i Hästkoll och Experterna.
+- [x] Veckan före: `/products/V75` hade omgången (Solvalla 28 november) med 7 avdelningar, 60 öre per rad och
+  utdelning för 7–5 rätt. 24–25 november stängde atg.se anslutningen mot `products/` och gav en sida utan
+  `clientConfig`, bara för GitHubs körningar; borta efter ett dygn. Reserv: kända omgångar uppdateras då direkt via
+  `games/<id>`, och felet beskriver sidan atg.se skickade.
+- [x] Experternas V75-kuponger hittas: 10 system per omgång 28 november och 5 december. Två namn rättades 8 december:
+  "Åkes stora systemförslag V75" känns igen som Åke Olsson via artikelns rubrik, och ett namnlöst system ("ATG",
+  utan artikel) heter "ATG (okänd tippare)" i Expertligan.
+- [x] Lördag 28 november och 5 december: båda V75-omgångarna fick 7 avdelningar, expertsystem, Hästkoll (83 och 91
+  hästar), vinnarodds i alla avdelningar och utdelning för 7, 6 och 5 rätt.
 - [x] **Beslut om kandidatregeln (25 oktober 2026):** kravet gäller alla lopp sammantaget (V75 och V85), med
   spärren att kandidaten inte får vara tydligt sämre i någon spelform. Tidigare krävdes 200 testlopp i *båda*,
   vilket Hästkoll aldrig hade kunnat nå när V85 pausas.
 
 ### December–januari (efter 8–12 omgångar): första avstämningen
-- [ ] `python -m pipeline oddsanalys` (klar sedan 30 oktober): vinnaroddsen före spelstopp finns i alla avdelningar
-  sedan 24 oktober. Del 1 skattar oddsvikten b ovanpå Oddsens övriga vikter, med 90 % intervall – jämför med dagens
-  0,16–0,19 och ändra om intervallet tydligt ligger någon annanstans (ny modellversion). Del 2, sena pengar: vinner
-  hästar vars chans i vinnarpoolen stiger kraftigt under dagen oftare än Oddsen räknade med? Tydligt mönster →
-  kandidat med startdatum.
-- [ ] Hästkoll: första titt på kandidatraden (om-sidan) och på faktorerna – vilka faktorer i senaste starten
-  hänger ihop med att hästen presterar bättre än strecken nästa gång?
-- [ ] Förslagen "Sedan premiären" i backtestet: rimligt jämfört med backtestet, eller avviker något?
+- [x] `python -m pipeline oddsanalys` (8 december, 9 omgångar avgjorda): bara 6 omgångar och 44 lopp har
+  vinnarodds i flera bilder före spelstopp – analysen säger själv att det är för lite. Skattad b = −0,27 (90 %
+  intervall −0,81 – 0,13) mot dagens 0,17; på de 44 loppen var Oddsen utan odds (1,679) och strecken (1,667) bättre
+  än Oddsen med odds (1,692). Sena pengar: oddsfall vann 0,44 ± 0,31 gånger Oddsen, oddsstigning 2,29 ± 0,87 –
+  motsatt "smarta pengar", men på 63 och 75 hästar. **Inget ändras.** Gör om vid cirka 20 omgångar (februari);
+  ligger intervallet då fortfarande under 0,17 blir det en ny modellversion.
+- [x] Hästkoll (8 december): 46 lopp, logloss −0,0089 ± 0,0185 mot Oddsen; hästar bedömda "bättre" vann 21 gånger
+  mot Oddsens 19,5 ± 3,9. Faktorerna i senaste starten (644 starter): galopp senast vann 1 gång mot 5,9 ± 2,1
+  (−2,3 sf) och instängd senast 6 gånger mot 2,9 ± 1,5 (+2,1 sf); övriga inom ±1,7 sf. Med drygt 25 jämförelser är
+  två utslag kring 2 sf väntat av slumpen, och galopp senast är redan testat utan effekt i historiken. Instängd tas
+  upp i skrällanalysen i januari.
+- [x] Förslagen sedan premiären (8 december, 200 kr): alla förslag träffade avdelningar som Oddsen väntade (Oddsen
+  42 av 70 mot 43,1 ± 3,9; Hästkoll 38 av 62 mot 37,2 ± 3,6). Inga alla rätt på 9 omgångar mot väntade 0,2, därav
+  låg återbetalning (13–47 %). I hela backtestet 1 301 träffar mot 1 295,8 ± 20,1. Inget avviker.
 
 ### Januari 2027: skrällanalys med experter och Hästkoll
 - [ ] `python -m pipeline skrallanalys --fran 2026-10-17`: vinner experternas skrällval, hästar med Hästkoll

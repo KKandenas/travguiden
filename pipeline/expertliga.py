@@ -20,13 +20,18 @@ FEM_TIPPAR = "Fem tippar"
 SERIER = [("fernlund", "Patrik Fernlund"), ("olsson", "Åke Olsson"), ("tr media", "TR Media")]
 
 
-def ligans_namn(namn: str) -> str:
-    """"Åke Olssons Stora Systemförslag - V85 Lördag" -> "Åke Olsson · stora"; personnamn lämnas som de är."""
+def ligans_namn(namn: str, artikel: Optional[str] = None) -> str:
+    """"Åke Olssons Stora Systemförslag - V85 Lördag" -> "Åke Olsson · stora"; personnamn lämnas som de är.
+    Serien känns igen i systemets namn eller i artikelns rubrik ("Åkes stora systemförslag V75" i artikeln
+    "Lördag 5/12: Olsson analyserar V75®", 5 december 2026). Ett system som bara heter "ATG" och saknar artikel
+    (28 november 2026) får ett namn som säger att tipparen är okänd."""
     liten = namn.lower()
     for nyckel, serie in SERIER:
-        if nyckel in liten:
+        if nyckel in liten or nyckel in (artikel or "").lower():
             storlek = "lilla" if "lilla" in liten else "stora" if "stora" in liten else None
             return f"{serie} · {storlek}" if storlek else serie
+    if namn.strip().upper() == "ATG" and not artikel:
+        return "ATG (okänd tippare)"
     return namn.strip()
 
 
@@ -61,7 +66,7 @@ def ratta_omgang(conn: sqlite3.Connection, omgang_id: str) -> List[dict]:
             val[v["avd"]].append(v["nr"])
         spikar = [nr[0] for avd, nr in val.items() if len(nr) == 1]
         holl = sum(1 for avd, nr in val.items() if len(nr) == 1 and nr[0] in vinnare.get(avd, []))
-        r = {"namn": s["namn"], "liga": ligans_namn(s["namn"]), "kalla": s["kalla"], "spikar": len(spikar), "holl": holl}
+        r = {"namn": s["namn"], "liga": ligans_namn(s["namn"], s["artikel"]), "kalla": s["kalla"], "spikar": len(spikar), "holl": holl}
         if len(val) == antal_avd:              # komplett system: rätta raderna
             rader = 1
             for nr in val.values():

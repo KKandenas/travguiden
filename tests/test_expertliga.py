@@ -36,6 +36,11 @@ def test_ligans_namn():
     assert expertliga.ligans_namn("Åke Olssons lilla systemförslag V85 - lördag") == "Åke Olsson · lilla"
     assert expertliga.ligans_namn("TR Media (lilla systemet)") == "TR Media · lilla"
     assert expertliga.ligans_namn("Mats E Djuse") == "Mats E Djuse"
+    # Serien i artikelns rubrik när systemets namn inte säger det (5 dec 2026), och ett namnlöst ATG-system (28 nov)
+    assert expertliga.ligans_namn("Åkes stora systemförslag V75", "Lördag 5/12: Olsson analyserar V75®") == "Åke Olsson · stora"
+    assert expertliga.ligans_namn("Åke Olssons Lilla Systemförslag V75", "Lördag 5/12: Olsson analyserar V75®") == "Åke Olsson · lilla"
+    assert expertliga.ligans_namn("ATG", None) == "ATG (okänd tippare)"
+    assert expertliga.ligans_namn("Mats E Djuse", "Fem tippar V75") == "Mats E Djuse"
 
 
 def test_ratta_omgang(conn):
