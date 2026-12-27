@@ -87,6 +87,8 @@ def _tolka_start(s: dict, ar: str, likvid: bool, spelform: str) -> Start:
         placering=res.get("place") if res else None,
         slutodds=res.get("finalOdds"),
         km_tid=f"{km.get('minutes', 1)}.{km.get('seconds', 0):02d},{km.get('tenths', 0)}" if km else None,
+        galopp=bool(res.get("galloped")) if res else None,
+        diskad=bool(res.get("disqualified")) if res else None,
     )
 
 
@@ -136,6 +138,7 @@ def tolka_spel(spel: dict, hamtad: str) -> Omgang:
             starttid=lokal_till_utc(r["startTime"]) if r.get("startTime") else None,
             starter=starter,
             vinnare=sorted(s.nr for s in starter if s.placering == 1) if avgjort else [],
+            segermarginal=(r.get("result") or {}).get("victoryMargin") if avgjort else None,
         ))
 
     utdelning, vinnande = {}, {}

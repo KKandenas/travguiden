@@ -5,6 +5,7 @@
     python -m pipeline atg                               # kommande omgångar: hästar, streck, vinnarodds
     python -m pipeline experter                          # experternas system ur ATG:s tipsartiklar
     python -m pipeline ranking [--fran D]                # experternas ranking i efterhand ur artiklar som finns kvar
+    python -m pipeline sammanfattning [--omgang ID] [--fran D] [--om]   # AI: "Varför gick det som det gick?"
     python -m pipeline mejl [--prov]                     # mejla raden före spelstopp (--prov: skicka ett provmejl nu)
     python -m pipeline kommentarer                       # AI-kommentarer per avdelning (kräver GEMINI_API_KEY)
     python -m pipeline hastinfo [--max 600]              # utrustning och senaste starter (kommande + historik)
@@ -37,6 +38,7 @@ from . import config, db, export, lagring, mejl, schema, vakt
 from .ai import klient as ai_klient
 from .ai import hastkoll as ai_hastkoll
 from .ai import kommentarer as ai_kommentarer
+from .ai import omgangssummering
 from .http import HamtningsFel
 from .model import modeller, statistik
 from .modeller import ValideringsFel
@@ -218,6 +220,25 @@ def steg_hastkoll(conn) -> None:
             log.warning("Hästkoll: %s – %s", sid, e)
 
 
+def steg_summering(conn, omgang_id: Optional[str] = None, tvinga: bool = False) -> bool:
+    """AI-summeringen "Varför gick det som det gick?" för senast avgjorda omgången (eller den angivna), om den
+    saknas. Valfri: utan AI eller vid fel loggas det och körningen fortsätter. Returnerar True om den skrevs."""
+    sid = omgangssummering.saknar_summering(conn, tvinga, omgang_id)
+    if not sid:
+        return False
+    ok, orsak = ai_klient.tillganglig()
+    if not ok:
+        log.info("Summering: hoppar över – %s", orsak)
+        return False
+    try:
+        svar = omgangssummering.skriv(conn, ai_klient.anropa_json, export.omgang_data(conn, sid))
+    except ai_klient.AiFel as e:
+        log.warning("Summering: %s – %s", sid, e)
+        return False
+    log.info("Summering: %s – \"%s\" (%d avdelningar)", sid, svar["rubrik"], len(svar["avdelningar"]))
+    return True
+
+
 def steg_resultat(conn) -> bool:
     ok = True
     for sid in lagring.ej_avgjorda(conn, nu_utc()):
@@ -252,6 +273,10 @@ def main(argv=None) -> int:
     sub = p.add_subparsers(dest="kommando", required=True)
     for k in ("auto", "planerad", "atg", "experter", "kommentarer", "resultat", "statistik", "migrera", "vakt"):
         sub.add_parser(k)
+    sm = sub.add_parser("sammanfattning")
+    sm.add_argument("--omgang", help="bara den här omgången")
+    sm.add_argument("--fran", help="alla avgjorda omgångar från detta datum (hämtar resultaten igen först)")
+    sm.add_argument("--om", action="store_true", help="skriv om även om summeringen finns")
     mj = sub.add_parser("mejl")
     mj.add_argument("--prov", action="store_true", help="skicka ett provmejl nu med kupongens omgång")
     rk = sub.add_parser("ranking")
@@ -288,6 +313,22 @@ def main(argv=None) -> int:
     if a.kommando == "vakt":
         for rad in vakt.kontrollera(conn):
             print(rad)
+        return 0
+    if a.kommando == "sammanfattning":
+        if a.fran:
+            ids = [r[0] for r in conn.execute(f"SELECT id FROM omgangar WHERE spelform IN ({_SPELFORMER}) AND avgjord = 1 "
+                                              "AND datum >= ? ORDER BY spelstopp", (a.fran,))]
+        else:
+            ids = [a.omgang or omgangssummering.saknar_summering(conn, True)]
+        n = 0
+        for sid in filter(None, ids):
+            if a.fran:
+                _spara_spel(conn, sid)       # galopp, diskvalificering och segermarginal för äldre omgångar
+                time.sleep(1)
+            n += steg_summering(conn, sid, tvinga=a.om or not a.fran)
+        spara_ai_status(conn)
+        export.exportera_allt(conn)
+        log.info("Summering: %d av %d omgångar skrivna", n, len([i for i in ids if i]))
         return 0
     if a.kommando == "mejl":
         return 0 if mejl.steg(conn, prov=a.prov) or not a.prov else 1
@@ -359,6 +400,9 @@ def main(argv=None) -> int:
         spara_ai_status(conn)
     elif a.kommando in ("auto", "hastkoll"):
         steg_hastkoll(conn)
+        spara_ai_status(conn)
+    if a.kommando == "auto":
+        steg_summering(conn)
         spara_ai_status(conn)
     if a.kommando in ("auto", "atg", "experter", "kommentarer", "hastkoll", "hastinfo", "resultat", "export", "statistik"):
         try:

@@ -19,12 +19,12 @@ on:
         description: "Vad ska köras?"
         type: choice
         default: planerad       # externa starter utan parametrar får aldrig bli en full körning
-        options: [planerad, auto, atg, experter, ranking, mejl, kommentarer, hastkoll, hastinfo, resultat, statistik, backfill]
+        options: [planerad, auto, atg, experter, ranking, sammanfattning, mejl, kommentarer, hastkoll, hastinfo, resultat, statistik, backfill]
       omgang:
         description: "hastkoll: omgång att bedöma om (t.ex. V85_2026-10-24_7_5)"
         required: false
       fran:
-        description: "backfill: första datum (YYYY-MM-DD)"
+        description: "backfill och sammanfattning: första datum (YYYY-MM-DD)"
         required: false
       till:
         description: "backfill: sista datum (YYYY-MM-DD)"
@@ -87,6 +87,8 @@ jobs:
             python -m pipeline backfill "$FRAN" "$TILL"
           elif [ "$KOMMANDO" = "hastkoll" ] && [ -n "$OMGANG" ]; then
             python -m pipeline hastkoll --omgang "$OMGANG"
+          elif [ "$KOMMANDO" = "sammanfattning" ]; then
+            python -m pipeline sammanfattning ${FRAN:+--fran "$FRAN"} ${OMGANG:+--omgang "$OMGANG"}
           elif [ "$KOMMANDO" = "mejl" ]; then
             python -m pipeline mejl --prov       # provmejl nu; de riktiga skickas av planerade körningar
           else

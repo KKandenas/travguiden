@@ -36,13 +36,15 @@ def spara_omgang(conn: sqlite3.Connection, o: Omgang) -> Dict[str, int]:
 
         for a in o.avdelningar:
             conn.execute(
-                """INSERT INTO avdelningar (omgang_id, avd, lopp_id, loppnr, namn, distans, startmetod, starttid, vinnare)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """INSERT INTO avdelningar (omgang_id, avd, lopp_id, loppnr, namn, distans, startmetod, starttid, vinnare,
+                                           segermarginal)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                    ON CONFLICT(omgang_id, avd) DO UPDATE SET lopp_id = excluded.lopp_id, loppnr = excluded.loppnr,
                        namn = excluded.namn, distans = excluded.distans, startmetod = excluded.startmetod,
-                       starttid = excluded.starttid, vinnare = COALESCE(excluded.vinnare, avdelningar.vinnare)""",
+                       starttid = excluded.starttid, vinnare = COALESCE(excluded.vinnare, avdelningar.vinnare),
+                       segermarginal = COALESCE(excluded.segermarginal, avdelningar.segermarginal)""",
                 (o.id, a.avd, a.lopp_id, a.loppnr, a.namn, a.distans, a.startmetod, a.starttid,
-                 ",".join(map(str, a.vinnare)) or None))
+                 ",".join(map(str, a.vinnare)) or None, a.segermarginal))
             avd_id = conn.execute("SELECT id FROM avdelningar WHERE omgang_id = ? AND avd = ?",
                                   (o.id, a.avd)).fetchone()[0]
             for s in a.starter:
@@ -67,6 +69,9 @@ def spara_omgang(conn: sqlite3.Connection, o: Omgang) -> Dict[str, int]:
                         f"UPDATE starter SET {', '.join(f'{f} = ?' for f in _STARTFALT[:-3])}, "
                         "placering = COALESCE(?, placering), slutodds = COALESCE(?, slutodds), "
                         "km_tid = COALESCE(?, km_tid) WHERE id = ?", [*varden, start_id])
+                if s.galopp is not None:          # resultat: galopp och diskvalificering i omgångens lopp
+                    conn.execute("UPDATE starter SET galopp = ?, diskad = ? WHERE id = ?",
+                                 (int(s.galopp), int(bool(s.diskad)), start_id))
                 if s.streck is not None:
                     nya["streck"] += _ny_bild(conn, "streck", "andel", start_id, o.tidpunkt, s.streck)
                 if s.vinnarodds is not None and not s.struken:

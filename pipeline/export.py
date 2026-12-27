@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Optional
 
 from . import config, expertliga
+from .ai import omgangssummering
 from .model import modeller
 from .tid import nu_utc
 
@@ -126,6 +127,10 @@ def omgang_data(conn: sqlite3.Connection, omgang_id: str, dolj_resultat: bool = 
                 h["struken"] = True
             if not dolj_resultat and s["placering"] is not None:
                 h.update(placering=s["placering"], slutodds=s["slutodds"], km_tid=s["km_tid"])
+            if not dolj_resultat and s["galopp"]:
+                h["galopp"] = True
+            if not dolj_resultat and s["diskad"]:
+                h["diskad"] = True
             hastar.append(h)
         avd = {"avd": a["avd"], "loppnr": a["loppnr"], "namn": a["namn"], "distans": a["distans"],
                "startmetod": a["startmetod"], "starttid": a["starttid"], "hastar": hastar}
@@ -136,6 +141,8 @@ def omgang_data(conn: sqlite3.Connection, omgang_id: str, dolj_resultat: bool = 
             avd["ranking"] = list(ranking[a["avd"]].values())
         if a["vinnare"] and not dolj_resultat:
             avd["vinnare"] = [int(x) for x in a["vinnare"].split(",")]
+            if a["segermarginal"]:
+                avd["segermarginal"] = a["segermarginal"]
         avdelningar.append(avd)
     # Oddsen använder bara vinnarodds före spelstopp (oddsen efter spelstopp sparas också, men för rättningen)
     vinnarodds = conn.execute("""SELECT EXISTS (SELECT 1 FROM vinnarodds v JOIN starter s ON s.id = v.start_id
@@ -247,5 +254,6 @@ def exportera_allt(conn: sqlite3.Connection) -> None:
     if senaste:
         d = omgang_data(conn, senaste[0])
         d["expertliga"] = expertliga.liga(conn, senaste[0])
+        d["summering"] = omgangssummering.for_export(conn, senaste[0])
         _skriv(config.DOCS_DIR / "senaste.json", d)
     _skriv(config.DOCS_DIR / "historik.json", historik(conn))

@@ -39,6 +39,8 @@ class Start:
     placering: Optional[int] = None
     slutodds: Optional[float] = None
     km_tid: Optional[str] = None
+    galopp: Optional[bool] = None           # i omgångens lopp (resultat)
+    diskad: Optional[bool] = None
 
 
 @dataclass
@@ -52,6 +54,7 @@ class Avdelning:
     starttid: Optional[str]                 # UTC
     starter: List[Start]
     vinnare: List[int] = field(default_factory=list)   # tom tills loppet är avgjort
+    segermarginal: Optional[str] = None     # "1.5 längd", när loppet är avgjort
 
 
 @dataclass
