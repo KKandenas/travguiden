@@ -5,6 +5,7 @@
     python -m pipeline atg                               # kommande omgångar: hästar, streck, vinnarodds
     python -m pipeline experter                          # experternas system ur ATG:s tipsartiklar
     python -m pipeline ranking [--fran D]                # experternas ranking i efterhand ur artiklar som finns kvar
+    python -m pipeline mejl [--prov]                     # mejla raden före spelstopp (--prov: skicka ett provmejl nu)
     python -m pipeline kommentarer                       # AI-kommentarer per avdelning (kräver GEMINI_API_KEY)
     python -m pipeline hastinfo [--max 600]              # utrustning och senaste starter (kommande + historik)
     python -m pipeline hastkoll                          # Hästkoll: AI bedömer senaste loppen (kräver GEMINI_API_KEY)
@@ -32,7 +33,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 
-from . import config, db, export, lagring, schema, vakt
+from . import config, db, export, lagring, mejl, schema, vakt
 from .ai import klient as ai_klient
 from .ai import hastkoll as ai_hastkoll
 from .ai import kommentarer as ai_kommentarer
@@ -251,6 +252,8 @@ def main(argv=None) -> int:
     sub = p.add_subparsers(dest="kommando", required=True)
     for k in ("auto", "planerad", "atg", "experter", "kommentarer", "resultat", "statistik", "migrera", "vakt"):
         sub.add_parser(k)
+    mj = sub.add_parser("mejl")
+    mj.add_argument("--prov", action="store_true", help="skicka ett provmejl nu med kupongens omgång")
     rk = sub.add_parser("ranking")
     rk.add_argument("--fran", default="2026-10-17", help="omgångar från detta datum")
     oa = sub.add_parser("oddsanalys")
@@ -286,6 +289,8 @@ def main(argv=None) -> int:
         for rad in vakt.kontrollera(conn):
             print(rad)
         return 0
+    if a.kommando == "mejl":
+        return 0 if mejl.steg(conn, prov=a.prov) or not a.prov else 1
     if a.kommando == "ranking":
         ids = [r[0] for r in conn.execute(
             f"SELECT id FROM omgangar WHERE spelform IN ({_SPELFORMER}) AND datum >= ? ORDER BY spelstopp", (a.fran,))]
@@ -364,6 +369,8 @@ def main(argv=None) -> int:
         except Exception as e:
             log.exception("Export misslyckades: %s", e)
             ok = False
+    if a.kommando == "auto":
+        mejl.steg(conn)          # efter exporten: raden räknas på den färska omgang.json
     if planerad is not None:
         # Markeras som körd även om något steg misslyckades, så att nästa start inte gör om samma sak
         with conn:

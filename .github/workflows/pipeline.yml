@@ -19,7 +19,7 @@ on:
         description: "Vad ska köras?"
         type: choice
         default: planerad       # externa starter utan parametrar får aldrig bli en full körning
-        options: [planerad, auto, atg, experter, ranking, kommentarer, hastkoll, hastinfo, resultat, statistik, backfill]
+        options: [planerad, auto, atg, experter, ranking, mejl, kommentarer, hastkoll, hastinfo, resultat, statistik, backfill]
       omgang:
         description: "hastkoll: omgång att bedöma om (t.ex. V85_2026-10-24_7_5)"
         required: false
@@ -71,6 +71,13 @@ jobs:
           GEMINI_MODELL: ${{ vars.GEMINI_MODELL }}
           GEMINI_RESERVMODELLER: ${{ vars.GEMINI_RESERVMODELLER }}
           GEMINI_RPM: ${{ vars.GEMINI_RPM }}
+          # Mejl med raden före spelstopp (pipeline/mejl.py, README "Mejl före spelstopp")
+          MEJL_ANVANDARE: ${{ secrets.MEJL_ANVANDARE }}
+          MEJL_LOSENORD: ${{ secrets.MEJL_LOSENORD }}
+          MEJL_TILL: ${{ secrets.MEJL_TILL }}
+          MEJL_FORSLAG: ${{ vars.MEJL_FORSLAG }}
+          MEJL_INSATS: ${{ vars.MEJL_INSATS }}
+          MEJL_MINUTER: ${{ vars.MEJL_MINUTER }}
           KOMMANDO: ${{ inputs.kommando || 'planerad' }}
           FRAN: ${{ inputs.fran }}
           TILL: ${{ inputs.till }}
@@ -80,6 +87,8 @@ jobs:
             python -m pipeline backfill "$FRAN" "$TILL"
           elif [ "$KOMMANDO" = "hastkoll" ] && [ -n "$OMGANG" ]; then
             python -m pipeline hastkoll --omgang "$OMGANG"
+          elif [ "$KOMMANDO" = "mejl" ]; then
+            python -m pipeline mejl --prov       # provmejl nu; de riktiga skickas av planerade körningar
           else
             python -m pipeline "$KOMMANDO"
           fi

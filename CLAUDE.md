@@ -52,7 +52,8 @@ tidslinje med kontrollpunkter, beslutsregler, testat och inte infört) och DATAK
 ## Säkerhet och källor
 
 - Be aldrig om nycklar i chatten och lägg aldrig in dem själv. Användaren lägger in GitHub Secrets
-  (GEMINI_API_KEY) och nyckeln i cron-job.org.
+  (GEMINI_API_KEY, MEJL_ANVANDARE, MEJL_LOSENORD, MEJL_TILL) och nyckeln i cron-job.org. Mejlet före spelstopp
+  (`pipeline/mejl.py`) går bara till ägaren; e-postadresser hör hemma i Secrets, aldrig i repot.
 - ATG:s öppna data och tipsartiklar (Contentful-nyckeln läses ur atg.se:s HTML vid varje körning och sparas aldrig).
   Måttlig belastning, pauser vid backfill. Respektera robots.txt.
 - Inga privatpersoners andelsspel (ATG Tillsammans) samlas in. Appen får inte efterlikna ATG.

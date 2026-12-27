@@ -117,6 +117,19 @@ timme, när en planerad tid kördes mer än 45 minuter sent, när en omgång sak
 och när AI inte är igång eller alla AI-anrop har misslyckats tre körningar i rad (AI-fel stoppar inte körningen).
 Ärendet stängs av sig själv när allt går som det ska igen. Fel i en körning mejlar GitHub om redan.
 
+**Mejl före spelstopp** (`pipeline/mejl.py`): bara till ägaren. I körningen en timme före spelstopp räknas raden
+fram med appens egen optimerare (`pipeline/mejl_rad.mjs` → `docs/optimizer.js`, samma rad som appen visar) och
+skickas med Gmail. Ett mejl per omgång; missas den körningen skickas det vid nästa körning före spelstopp. Utan
+inställningarna hoppas steget över. Så slås det på:
+
+1. Slå på tvåstegsverifiering för Gmail-kontot och skapa ett **applösenord** (Google-konto → Säkerhet →
+   Applösenord). Använd aldrig det vanliga lösenordet.
+2. Under **Settings → Secrets and variables → Actions → Secrets**: `MEJL_ANVANDARE` (Gmail-adressen),
+   `MEJL_LOSENORD` (applösenordet) och valfritt `MEJL_TILL` (annan mottagare).
+3. Valfritt under **Variables**: `MEJL_FORSLAG` (`hastkoll`, `modell`, `experter` eller `skrall`; förval
+   `hastkoll`), `MEJL_INSATS` (förval 150) och `MEJL_MINUTER` (förval 60).
+4. Prova: **Actions → Pipeline → Run workflow** med kommandot `mejl` skickar ett provmejl direkt.
+
 Alla steg är idempotenta. Under **Actions → Pipeline → Run workflow** går det att köra manuellt, även backfill.
 
 ## Databasen
