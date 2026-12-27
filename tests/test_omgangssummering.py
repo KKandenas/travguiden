@@ -46,7 +46,7 @@ def test_underlag_och_skrivning(conn):
         return {"rubrik": "Skrällarnas omgång", "sammanfattning": "Få favoriter vann.",
                 "avdelningar": [{"avd": n, "text": f"Text för avd {n}."} for n in reversed(viktiga)] + [{"avd": 99, "text": "x"}]}
     svar = om.skriv(conn, anropa, data)
-    assert [a["avd"] for a in svar["avdelningar"]] == viktiga                # ordningen följer avgorande, avd 99 bort
+    assert [a["avd"] for a in svar["avdelningar"]] == sorted(viktiga)        # i avdelningsordning, avd 99 bort
     assert "Summera omgången" in fragor[0]
     assert om.saknar_summering(conn) is None and om.saknar_summering(conn, tvinga=True) == o.id
     assert om.for_export(conn, o.id)["rubrik"] == "Skrällarnas omgång"

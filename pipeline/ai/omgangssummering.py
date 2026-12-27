@@ -37,6 +37,7 @@ Regler:
 - En häst med 10 % chans vinner var tionde gång, så en skräll är inte konstig i sig.
 - Att många favoriter faller ger färre vinnare och högre utdelning, och tvärtom.
 - Skriv vardaglig, korrekt svenska som en travjournalist. Använd hästarnas namn med startnummer ("4 Hå Ella"). Variera hur texterna börjar, och ta med procenttalen.
+- Läs igenom texten innan du svarar: rätt böjning ("folkets favorit", "favoriten slutade sjua") och inga stavfel.
 
 Så här kan en avdelningstext låta (påhittade hästar):
 - "Bara 3 % av strecken låg på 7 Molnfri, som ändå hade 6 % chans enligt oddsen. Hästkoll hade sett en stark avslutning senast, och det kan ha bidragit."
@@ -215,7 +216,7 @@ def skriv(conn: sqlite3.Connection, anropa: Anropare, data: Dict[str, Any]) -> D
     fraga = "Summera omgången:\n" + json.dumps(underlag(conn, data), ensure_ascii=False, indent=1)
     svar = validera(anropa(SYSTEM, fraga, SCHEMA, 6000), data["spel"]["antal_avd"])
     texter = {a["avd"]: a for a in svar["avdelningar"]}
-    svar["avdelningar"] = [texter[n] for n in avgorande(data) if n in texter]
+    svar["avdelningar"] = [texter[n] for n in sorted(avgorande(data)) if n in texter]     # i avdelningsordning
     with conn:
         conn.execute("INSERT OR REPLACE INTO omgangssummeringar (omgang_id, svar, modell, skapad) VALUES (?, ?, ?, ?)",
                      (data["omgang"]["id"], json.dumps(svar, ensure_ascii=False), modellnamn(), nu_utc()))
