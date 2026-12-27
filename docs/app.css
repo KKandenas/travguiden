@@ -123,6 +123,15 @@ h1 { font-family: var(--rubrikfont); font-size: 36px; font-weight: 800; line-hei
 /* ---------- kort och budget ---------- */
 .kort { background: var(--yta); border-radius: var(--radie); padding: 16px; margin-bottom: 12px; box-shadow: var(--skugga); }
 .kort-rubrik { font-family: var(--rubrikfont); font-size: 20px; font-weight: 700; margin-bottom: 10px; }
+/* "Varför gick det som det gick?" (Förra omgången) */
+.summering-rubrik { font-weight: 700; font-size: 16px; margin-bottom: 6px; }
+.summering-text { font-size: 14.5px; line-height: 1.5; }
+.summering-avd { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; font-size: 14px; line-height: 1.45; }
+.summering-avd .lank-knapp { font-weight: 700; }
+.summering-not { margin-top: 10px; font-size: 12px; color: var(--dampad); }
+.lank-knapp { border: 0; background: none; padding: 0; font: inherit; color: var(--primar); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.lank-knapp:focus-visible { outline: 2px solid var(--gul); outline-offset: 2px; }
+.ai-kommentar.efterat { border-left-color: var(--primar); }
 .budget { margin-top: -44px; position: relative; z-index: 1; }
 .forslag { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; padding: 4px; background: var(--ruta); border-radius: 12px; margin-bottom: 14px; }
 .forslag button { border: 0; border-radius: 9px; background: transparent; padding: 8px 4px; cursor: pointer; text-align: center; line-height: 1.2; }

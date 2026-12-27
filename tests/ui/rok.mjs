@@ -35,6 +35,7 @@ await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const BAS = `http://127.0.0.1:${server.address().port}/`;
 
 const omgang = JSON.parse(await fs.readFile(path.join(DOCS, "omgang.json"), "utf8"));
+const senaste = JSON.parse(await fs.readFile(path.join(DOCS, "senaste.json"), "utf8"));
 const fel = [];
 const ok = [];
 let n = 0;
@@ -151,6 +152,10 @@ for (const bredd of BREDDER) {
     await oppna(page, "rattning");
     await page.waitForSelector("#r-resultat .r-stort, #r-resultat .dampad", { timeout: 10000 });
     await page.waitForSelector("#r-avdelningar .avd");
+    if (senaste.summering) {          // "Varför gick det som det gick?" när AI-summeringen finns
+      const text = await page.locator("#r-summering").innerText();
+      if (!text.includes(senaste.summering.sammanfattning.slice(0, 30))) throw new Error("summeringen syns inte på Förra omgången");
+    }
     await kontrollera(page, `${b} förra omgången`);
   });
 

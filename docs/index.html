@@ -14,8 +14,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="app.css?v=20261227a">
-<script type="module" src="app.js?v=20261227a"></script>
+<link rel="stylesheet" href="app.css?v=20261227b">
+<script type="module" src="app.js?v=20261227b"></script>
 </head>
 <body data-vy="kupong">
 <header class="topp">
@@ -109,6 +109,10 @@
     </div>
     <div class="innehall tva-kolumner">
       <div class="sidopanel">
+        <section id="r-summering" class="kort summering" aria-labelledby="r-summering-rubrik" hidden>
+          <h2 id="r-summering-rubrik" class="kort-rubrik">Varför gick det som det gick?</h2>
+          <div id="r-summering-innehall"></div>
+        </section>
         <section class="kort budget" aria-labelledby="r-budget-rubrik">
 <div class="forslag" role="radiogroup" aria-label="Vilket förslag i rättningen">
             <button type="button" role="radio" data-kalla="modell" aria-checked="true"><b>Oddsen</b><span>Streck + vinnarodds</span></button>
@@ -156,6 +160,7 @@
     <section class="kort nytt" aria-labelledby="nytt-rubrik">
       <h2 id="nytt-rubrik">Nytt i Travguiden</h2>
       <ul class="nytt-lista">
+        <li><time datetime="2026-12-27">27 dec</time> <b>Varför gick det som det gick?</b> Under Förra omgången sammanfattar AI omgången och de avdelningar som avgjorde den, och hästraden visar galopp och diskvalificering.</li>
         <li><time datetime="2026-12-27">27 dec</time> <b>Ranking:</b> experternas ranking per lopp (Olsson, Handler, Fernlund m.fl.) står i den utfällda avdelningen, och "rank A1" i hästraden visar var hästen är rankad.</li>
         <li><time datetime="2026-12-27">27 dec</time> <b>Kupongen</b> visar dagens omgång även efter spelstopp, tills resultatet finns – med V75 varje dag syntes den annars ingenstans en stund. Avdelningarna står alltid i loppordning.</li>
         <li><time datetime="2026-12-08">8 dec</time> <b>Expertligan:</b> Åke Olssons V75-system samlas under hans namn även när systemet heter "Åkes", och ett system utan tippare heter "ATG (okänd tippare)".</li>

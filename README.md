@@ -324,6 +324,16 @@ kommentar tas i ett anrop, så det blir ett par anrop om dagen.
 komma från ett **eget projekt** i Google AI Studio, så att Stryktipsguidens kvot inte påverkas.
 Utan nyckel (eller på Python < 3.10) hoppas steget över med en loggrad.
 
+## Varför gick det som det gick? (`pipeline/ai/omgangssummering.py`)
+
+Som i Stryktipsguiden: när en omgång är avgjord skriver AI:n (ett anrop) en rubrik, 3–4 meningar om omgången och
+en text för de upp till fyra avdelningar där vinnaren hade minst streck. Underlaget är det som var känt före loppen
+(streck, Oddsens chans, experterna, rankingen, Hästkoll) och ATG:s resultat: placering, galopp, diskvalificering,
+segermarginal, km-tid och slutodds. AI:n får inte hitta på händelser i loppen; TR Medias loppkommentarer kommer
+först när hästen startar nästa gång. Sparas i `omgangssummeringar`, exporteras i `senaste.json` och visas överst
+under Förra omgången och som "Efteråt" i den utfällda avdelningen. Bakåt: `python -m pipeline sammanfattning
+--fran D` (hämtar resultaten igen först).
+
 ## Systemet (`docs/optimizer.js`)
 
 Antalet rader är produkten av antalet hästar per avdelning, och en rad kostar 50 öre. Poäng per avdelning med hästarna S:

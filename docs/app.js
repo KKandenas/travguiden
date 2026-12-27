@@ -1,9 +1,9 @@
 import {
   BUDGETAR, RADPRIS, VARDE_GRANS, deltagare, folketsChans, kronor, optimera, ratta, sammanfattning, skrallchanser,
   skrallKrav, vinst,
-} from "./optimizer.js?v=20261227a";
-import { KALLOR, PERIODER, backtesta, iPeriod, sammanstall } from "./backtest.js?v=20261227a";
-import * as minaSpel from "./minaspel.js?v=20261227a";
+} from "./optimizer.js?v=20261227b";
+import { KALLOR, PERIODER, backtesta, iPeriod, sammanstall } from "./backtest.js?v=20261227b";
+import * as minaSpel from "./minaspel.js?v=20261227b";
 
 const $ = (id) => document.getElementById(id);
 const LAGRING = "travguiden";
@@ -501,6 +501,7 @@ function ritaAvdelningar(lista, data, val, lasningar, oppna, interaktiv, kalla, 
   const optAvd = avdelningarFor(data, kalla);
   const skrallar = kalla === "skrall" ? skrallchanser(optAvd, undefined, uteslutna) : {};
   const experter = expertInfo(data);
+  const efterat = Object.fromEntries((data.summering?.avdelningar || []).map((a) => [a.avd, a.text]));
   lista.replaceChildren(...data.avdelningar.map((a, i) => {
     const valda = valPer[a.avd] || new Set();
     const spik = interaktiv ? state.spikar[a.avd] : undefined;
@@ -543,6 +544,8 @@ function ritaAvdelningar(lista, data, val, lasningar, oppna, interaktiv, kalla, 
         el("p", { class: "loppnamn", text: [`Lopp ${a.loppnr}`, METOD[a.startmetod], kortLoppnamn(a.namn)].filter(Boolean).join(" · "),
           title: a.namn || "" }),
         a.kommentar ? el("p", { class: "ai-kommentar" }, el("span", { class: "ai-etikett", text: "AI" }), a.kommentar) : null,
+        !interaktiv && efterat[a.avd] ? el("p", { class: "ai-kommentar efterat" },
+          el("span", { class: "ai-etikett", text: "Efteråt" }), efterat[a.avd]) : null,
         ...(a.ranking || []).map((r) => el("p", { class: "ranking-rad" },
           el("b", { text: `Ranking (${r.serie}):` }), ` ${rankText(r)}`)),
         el("ul", { class: "hastar" }, ...a.hastar.map((h) => hastRad(a, h, andel[h.nr], valda.has(h.nr), last.has(h.nr) && spik == null,
@@ -623,7 +626,8 @@ function hastRad(a, h, andel, vald, last, vann, oppen, interaktiv, extra = {}) {
     h.distans && a.distans && h.distans > a.distans ? `+${h.distans - a.distans} m` : null,
     exp && exp.antal ? `${exp.antal}/${exp.totalt} experter` : null,
     h.tidigare?.length ? `form ${formText(h.tidigare)}` : null,
-    h.placering != null && !struken ? (h.placering ? `${h.placering}:a` : "oplac.") : null].filter(Boolean).join(" · ");
+    (h.placering != null || h.diskad) && !struken ? (h.diskad ? "disk." : h.placering ? `${h.placering}:a` : "oplac.") +
+      (h.galopp ? " (galopp)" : "") : null].filter(Boolean).join(" · ");
   return el("li", { class: klass, "data-nr": h.nr },
     el("div", { class: "hast-rad" },
       el("button", { type: "button", class: "hast-info", "data-detalj": "1", "aria-expanded": String(oppen), "aria-controls": id },
@@ -748,6 +752,14 @@ async function oppnaRattning() {
     byggBudgetknappar($("r-budgetknappar"), () => state.rBudget, (b) => { state.rBudget = b; renderaRattning(); },
       spelFor(state.senaste).radpris);
     rFallText = fallKnapp($("r-fall-alla"), state.rUtfallda, renderaRattning, spelFor(state.senaste).antal_avd);
+    $("r-summering-innehall").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-avd]");
+      if (!b) return;
+      const avd = Number(b.dataset.avd);
+      state.rUtfallda.add(avd);
+      renderaRattning();
+      document.querySelector(`#r-avdelningar .avd[data-avd="${avd}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
     $("r-avdelningar").addEventListener("click", (e) => {
       const huvud = e.target.closest("[data-avd-toggle]");
       if (huvud) {
@@ -802,7 +814,22 @@ function renderaRattning() {
   rFallText();
   markeraLika(document.querySelector('section[data-vy="rattning"] .forslag'), d, state.rBudget, {});
   renderaExpertliga(d.expertliga);
+  renderaSummering(d);
   renderaMinaSpel();
+}
+
+/** "Varför gick det som det gick?": AI:ns summering av omgången (pipeline/ai/omgangssummering.py). */
+function renderaSummering(d) {
+  const s = d.summering;
+  $("r-summering").hidden = !s;
+  if (!s) return;
+  fyll($("r-summering-innehall"),
+    s.rubrik ? el("p", { class: "summering-rubrik" }, el("span", { class: "ai-etikett", text: "AI" }), s.rubrik) : null,
+    el("p", { class: "summering-text", text: s.sammanfattning }),
+    s.avdelningar?.length ? el("ul", { class: "summering-avd" }, ...[...s.avdelningar].sort((x, y) => x.avd - y.avd).map((a) => el("li", {},
+      el("button", { type: "button", class: "lank-knapp", "data-avd": a.avd, text: `Avd ${a.avd}` }),
+      ` ${a.text}`))) : null,
+    el("p", { class: "summering-not", text: "Skrivet av AI efter loppen, utifrån streck, odds, experterna, Hästkoll och ATG:s resultat." }));
 }
 
 // ---------- mina spel (sparas i webbläsaren, docs/minaspel.js) ----------
@@ -1051,7 +1078,7 @@ function perInsatsRuta(historik) {
       };
       try {
         // Egen tråd: sidan fryser inte och beräkningen går i full fart (10–15 s)
-        const w = new Worker("backtest_worker.js?v=20261227a", { type: "module" });
+        const w = new Worker("backtest_worker.js?v=20261227b", { type: "module" });
         w.onmessage = (m) => {
           if (m.data.framsteg) knapp.textContent = `Räknar … ${Math.round(m.data.framsteg * 100)} %`;
           if (m.data.klar) { w.terminate(); klart(m.data.klar); }
