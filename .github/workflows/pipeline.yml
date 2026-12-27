@@ -29,6 +29,10 @@ on:
       till:
         description: "backfill: sista datum (YYYY-MM-DD)"
         required: false
+      om:
+        description: "sammanfattning: skriv om även befintliga summeringar"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -82,13 +86,14 @@ jobs:
           FRAN: ${{ inputs.fran }}
           TILL: ${{ inputs.till }}
           OMGANG: ${{ inputs.omgang }}
+          OM: ${{ inputs.om && '--om' || '' }}
         run: |
           if [ "$KOMMANDO" = "backfill" ]; then
             python -m pipeline backfill "$FRAN" "$TILL"
           elif [ "$KOMMANDO" = "hastkoll" ] && [ -n "$OMGANG" ]; then
             python -m pipeline hastkoll --omgang "$OMGANG"
           elif [ "$KOMMANDO" = "sammanfattning" ]; then
-            python -m pipeline sammanfattning ${FRAN:+--fran "$FRAN"} ${OMGANG:+--omgang "$OMGANG"}
+            python -m pipeline sammanfattning ${FRAN:+--fran "$FRAN"} ${OMGANG:+--omgang "$OMGANG"} $OM
           elif [ "$KOMMANDO" = "mejl" ]; then
             python -m pipeline mejl --prov       # provmejl nu; de riktiga skickas av planerade körningar
           else
