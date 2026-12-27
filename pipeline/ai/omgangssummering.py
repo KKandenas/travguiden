@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import sqlite3
+from datetime import date
 from typing import Any, Dict, List, Optional
 
 from ..tid import nu_utc
@@ -20,6 +21,7 @@ log = logging.getLogger(__name__)
 MAX_AVD = 4                 # avdelningar med egen text: de där vinnaren hade minst streck
 JAMFOR_OMGANGAR = 50        # omgångar bakåt som "en vanlig omgång" räknas på (samma spelform)
 HASTKOLL = {1: "bättre än resultaten", 0: "som resultaten", -1: "sämre än resultaten"}
+VECKODAGAR = ["måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag", "söndag"]   # V75 går också på helgdagar
 
 SYSTEM = """Du summerar en avgjord V75- eller V85-omgång (trav) för en svensk app, under rubriken "Varför gick det som det gick?".
 
@@ -170,7 +172,8 @@ def underlag(conn: sqlite3.Connection, data: Dict[str, Any]) -> Dict[str, Any]:
     utd = data.get("utdelning") or {}
     alla = utd.get(str(antal)) or utd.get(antal) or {}
     return {
-        "omgang": {"spelform": o["spelform"], "bana": o["bana"], "datum": o["datum"], "omsattning": _kr(o.get("omsattning")),
+        "omgang": {"spelform": o["spelform"], "bana": o["bana"], "datum": o["datum"],
+                   "veckodag": VECKODAGAR[date.fromisoformat(o["datum"]).weekday()], "omsattning": _kr(o.get("omsattning")),
                    "utdelning_alla_ratt": _kr(alla.get("kr")), "antal_vinnande_rader_alla_ratt": alla.get("antal"),
                    "folkets_favoriter_som_vann": f"{folket} av {antal}", "oddsens_favoriter_som_vann": f"{oddsen} av {antal}"},
         "vanlig_omgang": _vanlig_omgang(conn, o, antal),

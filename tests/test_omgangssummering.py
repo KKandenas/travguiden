@@ -37,6 +37,7 @@ def test_underlag_och_skrivning(conn):
     assert [r["avd"] for r in u["avgorande"]] == viktiga
     assert all("kant_i_forvag" in r for r in u["avgorande"])
     assert u["omgang"]["folkets_favoriter_som_vann"].endswith(f"av {len(data['avdelningar'])}")
+    assert u["omgang"]["veckodag"] in om.VECKODAGAR
     forsta = next(r for r in u["avgorande"] + u["ovriga_avdelningar"] if r["avd"] == 1)
     assert "galopperade" in json.dumps(forsta, ensure_ascii=False)          # favoriten i avd 1 galopperade
 
