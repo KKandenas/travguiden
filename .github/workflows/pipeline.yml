@@ -19,7 +19,7 @@ on:
         description: "Vad ska köras?"
         type: choice
         default: planerad       # externa starter utan parametrar får aldrig bli en full körning
-        options: [planerad, auto, atg, experter, kommentarer, hastkoll, hastinfo, resultat, statistik, backfill]
+        options: [planerad, auto, atg, experter, ranking, kommentarer, hastkoll, hastinfo, resultat, statistik, backfill]
       omgang:
         description: "hastkoll: omgång att bedöma om (t.ex. V85_2026-10-24_7_5)"
         required: false

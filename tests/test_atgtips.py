@@ -136,3 +136,49 @@ def test_sida_utan_clientconfig_beskrivs_i_felet():
     with pytest.raises(HamtningsFel) as e:
         atgtips.tolka_nyckel(sida)
     assert "clientConfig saknas" in str(e.value) and "'Just a moment...'" in str(e.value) and "challenge-platform" in str(e.value)
+
+
+def _artikel(*noder):
+    """Ett Contentful-dokument av (nodtyp, text)."""
+    return {"content": [{"nodeType": t, "content": [{"nodeType": "text", "value": v}]} for t, v in noder]}
+
+
+def test_ranking_ur_artikel():
+    dok = _artikel(
+        ("heading-3", "V75-1 •"), ("paragraph", "NORLING TOURINGS Stolopp / 2140 meter, voltstart"),
+        ("paragraph", "10 Fama Victory flög fram i lördags och lekte hem till slutsegern."),
+        ("paragraph", "Ranking: A: 10,2 B: 6,4,7"),
+        ("heading-3", "V75-2 •"), ("paragraph", "Ranking: A: 1, B: 6,9,7,3"),
+        ("heading-3", "V75-3 • Silverdivisionen"), ("paragraph", "Rank: A: 7,2,9,10 B: 5,6"),
+        ("paragraph", "Ranking: A: 99 B: 98"),                                   # andra raden i samma avdelning
+        ("heading-4", "HANDLERS STORA SYSTEMFÖRSLAG"), ("paragraph", "Ranking A: 12 B: 10,11"),   # ingen avdelning
+        ("heading-3", "V75-4"), ("paragraph", "Ranking A: 12 B: 10,11"),
+    )
+    r = atgtips.tolka_ranking(dok)
+    assert r == {1: [(10, "A"), (2, "A"), (6, "B"), (4, "B"), (7, "B")],
+                 2: [(1, "A"), (6, "B"), (9, "B"), (7, "B"), (3, "B")],
+                 3: [(7, "A"), (2, "A"), (9, "A"), (10, "A"), (5, "B"), (6, "B")],
+                 4: [(12, "A"), (10, "B"), (11, "B")]}
+    rader = atgtips.rankingar_ur_artikel(dok, "V75_2026-12-27_32_5", "V75® med Handler - söndag")
+    assert {x["serie"] for x in rader} == {"Handler"} and [x["avd"] for x in rader] == [1, 2, 3, 4]
+
+
+def test_serie_ur_titel():
+    assert atgtips.serie_ur_titel("V75® med Handler - söndag") == "Handler"
+    assert atgtips.serie_ur_titel("V75® med Olsson – måndag") == "Olsson"
+    assert atgtips.serie_ur_titel("Lördag 5/12: Olsson analyserar V75®") == "Olsson"
+    assert atgtips.serie_ur_titel("Fernlunds V75® med Harry - lördag") == "Fernlunds V75® med Harry - lördag"
+    assert atgtips.serie_ur_titel(None) == "okänd"
+
+
+def test_spara_ranking(conn):
+    from tests.conftest import las_fixture
+    o = atg.tolka_spel(las_fixture("atg_v85_kommande.json"), "2026-10-14T08:00:00Z")
+    lagring.spara_omgang(conn, o)
+    nr = [s.nr for s in o.avdelningar[0].starter]
+    rad = {"omgang_id": o.id, "serie": "Handler", "artikel": "x", "avd": 1, "lista": [(nr[2], "A"), (99, "A"), (nr[0], "B")]}
+    assert lagring.spara_ranking(conn, [rad, {**rad, "avd": 42}, {**rad, "omgang_id": "finns_inte"}], "t1") == 1
+    sparat = conn.execute("SELECT nr, plats, grupp FROM expertranking ORDER BY plats").fetchall()
+    assert [tuple(x) for x in sparat] == [(nr[2], 1, "A"), (nr[0], 2, "B")]                 # nr 99 finns inte i loppet
+    assert lagring.spara_ranking(conn, [{**rad, "lista": [(nr[1], "A")]}], "t2") == 1       # ersätts
+    assert conn.execute("SELECT COUNT(*) FROM expertranking").fetchone()[0] == 1

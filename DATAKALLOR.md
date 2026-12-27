@@ -60,6 +60,12 @@ ATG:s tipsartiklar (atg.se/V85/tips) ligger i deras CMS, Contentful. Systemen i 
 3. **Namn:** artikelns `body.json` (rich text). Tipparens namn står på första raden i stycket före kupongen.
 4. **Kupongen:** `GET https://api.atg.se/horse-coupons/api-public/v1/coupons/{uuid}` (ingen nyckel) ger
    `game.id`, `rows` och `races[].bets[].number` per lopp-id.
+5. **Ranking:** samma `body.json`. De återkommande skribenterna (Olsson, Handler, Fernlund m.fl., artiklar som
+   "V75® med Handler - söndag") har en rubrik per avdelning ("V75-1 •") och efter texten om hästarna en rad
+   "Ranking: A: 10,2 B: 6,4,7" i rangordning. Sparas i `expertranking` (serie = skribenten ur rubriken). Fem tippar
+   och ATG:s egna tips har ingen ranking. I efterhand: `python -m pipeline ranking [--fran D]` listar artiklar märkta
+   med omgångarna (`articleCollection` med `gameTagId_contains_some`). I december 2026 fanns rankingartiklar kvar för
+   7 omgångar från 1 november; för flera omgångar var de redan borttagna.
 
 Viktigt:
 - *Fem tippar V85* är en och samma artikel och samma fem kupongposter som skrivs över varje vecka. Kupongernas

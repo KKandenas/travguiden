@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from typing import Dict, List, Optional, Tuple
 
 import requests
@@ -35,6 +36,10 @@ _ALLMAN_TITEL = re.compile(r"^(kupong\b|https?:|stora systemet|lilla systemet|sy
 _KUPONGER = """{ couponCollection(limit: 100, order: sys_publishedAt_DESC) { items { sys { id } title url
   linkedFrom { entryCollection(limit: 5) { items { __typename ... on Article { sys { id } title slug gameTagId lead } } } } } } }"""
 _ARTIKEL = """query($id: String!) { article(id: $id) { body { json } } }"""
+# Artiklar märkta med våra omgångar, för att hämta rankingar i efterhand (ATG tar bort äldre artiklar)
+_ARTIKLAR = """query($ids: [String], $skip: Int) { articleCollection(limit: 100, skip: $skip, order: sys_publishedAt_DESC,
+  where: {gameTagId_contains_some: $ids}) { total items { sys { id } title gameTagId } } }"""
+PAUS = 0.5                                 # sekunder mellan artiklar vid hämtning i efterhand
 
 
 # ---------- hämtning ----------
@@ -62,15 +67,19 @@ def _graphql(url: str, nyckel: str, query: str, variabler: Optional[dict] = None
     return data["data"]
 
 
-def hamta_expertsystem(spel_ids: List[str]) -> Tuple[List[Expertsystem], List[str]]:
-    """Expertsystem för de angivna omgångarna. Returnerar (system, varningar)."""
+def hamta_expertsystem(spel_ids: List[str]) -> Tuple[List[Expertsystem], List[str], List[dict]]:
+    """Expertsystem för de angivna omgångarna, och experternas ranking ur samma artiklar.
+    Returnerar (system, varningar, rankingar); se rankingar_ur_artikel för rankingarnas form."""
     url, nyckel = hamta_nyckel()
     poster = _graphql(url, nyckel, _KUPONGER)["couponCollection"]["items"]
     kandidater = tolka_kupongposter(poster, set(spel_ids))
     namn_per_post: Dict[str, str] = {}
-    for artikel_id in {k["artikel_id"] for k in kandidater if k["artikel_id"]}:
+    rankingar: List[dict] = []
+    artiklar = {k["artikel_id"]: k for k in kandidater if k["artikel_id"]}
+    for artikel_id, k in artiklar.items():
         body = (_graphql(url, nyckel, _ARTIKEL, {"id": artikel_id}).get("article") or {}).get("body") or {}
         namn_per_post.update(namn_ur_artikel(body.get("json") or {}))
+        rankingar += rankingar_ur_artikel(body.get("json") or {}, k["spel_id"], k["artikel"])
     system, varningar = [], []
     for k in kandidater:
         data, _ = hamta_json(f"{KUPONG_API}/{k['kupong_id']}", tillat_404=True)
@@ -81,7 +90,26 @@ def hamta_expertsystem(spel_ids: List[str]) -> Tuple[List[Expertsystem], List[st
             system.append(tolka_kupong(data, k, namn_per_post.get(k["post_id"])))
         except ValideringsFel as e:
             varningar.append(str(e))
-    return system, varningar
+    return system, varningar, rankingar
+
+
+def hamta_rankingar_i_efterhand(spel_ids: List[str]) -> List[dict]:
+    """Rankingar ur alla artiklar som är märkta med omgångarna (inte bara de med kuponger), för omgångar som redan
+    körts. ATG tar bort artiklarna efter en tid – i december 2026 fanns de kvar från 21 november."""
+    url, nyckel = hamta_nyckel()
+    ids, rankingar, skip = set(spel_ids), [], 0
+    while True:
+        d = _graphql(url, nyckel, _ARTIKLAR, {"ids": sorted(ids), "skip": skip})["articleCollection"]
+        for a in d["items"]:
+            spel = next((t for t in a.get("gameTagId") or [] if t in ids), None)
+            if not spel:
+                continue
+            body = (_graphql(url, nyckel, _ARTIKEL, {"id": a["sys"]["id"]}).get("article") or {}).get("body") or {}
+            rankingar += rankingar_ur_artikel(body.get("json") or {}, spel, a.get("title"))
+            time.sleep(PAUS)
+        skip += len(d["items"])
+        if not d["items"] or skip >= d["total"]:
+            return rankingar
 
 
 # ---------- tolkning ----------
@@ -142,6 +170,51 @@ def _avsandare(ingress: Optional[str]) -> Optional[str]:
 
 def _text(nod: dict) -> str:
     return "".join(t.get("value", "") if t.get("nodeType") == "text" else _text(t) for t in nod.get("content") or [])
+
+
+# "Ranking: A: 10,2 B: 6,4,7", "Rank: A: 1,9 B: 3,6,4", "Ranking A: 12 B: 10,11", "Ranking: A: 1, B: 6,9,7,3"
+_RANKING = re.compile(r"^\s*rank(?:ing)?\s*:?\s*A\s*:?\s*([\d,\s]*?)\s*B\s*:?\s*([\d,\s]*)$", re.I)
+_AVD_RUBRIK = re.compile(r"^\s*V(?:75|85|86|64)\D{0,3}-\s*(\d{1,2})\b", re.I)    # "V75-1 •", "V85®-3"
+_SERIE = [re.compile(r"\bmed ([A-ZÅÄÖ][a-zåäöé]+)\b"),                         # "V75® med Handler - söndag"
+          re.compile(r":\s*([A-ZÅÄÖ][a-zåäöé]+)s? analyserar\b")]              # "Lördag 5/12: Olsson analyserar V75®"
+
+
+def serie_ur_titel(titel: Optional[str]) -> str:
+    """Skribenten ur artikelns rubrik: "V75® med Handler - söndag" -> "Handler"."""
+    for m in (p.search(titel or "") for p in _SERIE):
+        if m and m.group(1) != "Harry":
+            return m.group(1)
+    return (titel or "okänd").strip()
+
+
+def tolka_ranking(dokument: dict) -> Dict[int, List[Tuple[int, str]]]:
+    """{avd: [(nr, grupp), …] i rangordning} ur en artikel med rubriker per avdelning ("V75-1 •") och en
+    rankingrad efter skribentens text om hästarna. Första raden per avdelning gäller."""
+    ut: Dict[int, List[Tuple[int, str]]] = {}
+    avd = None
+    for nod in dokument.get("content") or []:
+        text = _text(nod).strip()
+        if nod.get("nodeType", "").startswith("heading"):
+            m = _AVD_RUBRIK.match(text)
+            avd = int(m.group(1)) if m else None
+            continue
+        m = _RANKING.match(text.replace("\n", " "))
+        if m and avd is not None and avd not in ut:
+            lista, sedda = [], set()
+            for grupp, del_ in (("A", m.group(1)), ("B", m.group(2))):
+                for nr in map(int, re.findall(r"\d+", del_)):
+                    if nr not in sedda:
+                        sedda.add(nr)
+                        lista.append((nr, grupp))
+            if lista:
+                ut[avd] = lista
+    return ut
+
+
+def rankingar_ur_artikel(dokument: dict, spel_id: str, titel: Optional[str]) -> List[dict]:
+    """[{omgang_id, serie, artikel, avd, lista: [(nr, grupp), …]}] för avdelningarna med ranking."""
+    return [{"omgang_id": spel_id, "serie": serie_ur_titel(titel), "artikel": titel, "avd": avd, "lista": lista}
+            for avd, lista in sorted(tolka_ranking(dokument).items())]
 
 
 def namn_ur_artikel(dokument: dict) -> Dict[str, str]:

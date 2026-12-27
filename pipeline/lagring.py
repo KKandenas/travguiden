@@ -113,6 +113,32 @@ def spara_expertsystem(conn: sqlite3.Connection, system: List[Expertsystem], ham
     return n
 
 
+def spara_ranking(conn: sqlite3.Connection, rankingar: List[dict], hamtad: str) -> int:
+    """Spara experternas ranking (atgtips.rankingar_ur_artikel). En avdelnings ranking från samma skribent ersätts.
+    Omgångar och avdelningar som inte finns hoppas över, liksom startnummer som inte finns i loppet."""
+    n = 0
+    with conn:
+        for r in rankingar:
+            a = conn.execute("SELECT id FROM avdelningar WHERE omgang_id = ? AND avd = ?", (r["omgang_id"], r["avd"])).fetchone()
+            if not a:
+                continue
+            finns = {x[0] for x in conn.execute("SELECT nr FROM starter WHERE avdelning_id = ?", (a[0],))}
+            lista = [(nr, grupp) for nr, grupp in r["lista"] if nr in finns]
+            if len(lista) < len(r["lista"]):
+                log.warning("Ranking %s avd %s (%s): startnummer som inte finns i loppet – hoppar över dem",
+                            r["omgang_id"], r["avd"], r["serie"])
+            if not lista:
+                continue
+            conn.execute("DELETE FROM expertranking WHERE omgang_id = ? AND serie = ? AND avd = ?",
+                         (r["omgang_id"], r["serie"], r["avd"]))
+            conn.executemany("""INSERT INTO expertranking (omgang_id, serie, artikel, avd, nr, plats, grupp, hamtad)
+                                VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                             [(r["omgang_id"], r["serie"], r["artikel"], r["avd"], nr, i, grupp, hamtad)
+                              for i, (nr, grupp) in enumerate(lista, start=1)])
+            n += 1
+    return n
+
+
 _TIDIGARE = ("datum", "bana", "placering", "galopp", "diskad", "odds", "km_tid", "distans", "spar", "startmetod",
              "kusk", "skor_fram", "skor_bak", "vagn", "kommentar", "forstapris", "underlag", "land")
 

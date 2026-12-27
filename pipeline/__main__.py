@@ -4,6 +4,7 @@
     python -m pipeline auto                              # det som schemat kör: allt som är aktuellt just nu
     python -m pipeline atg                               # kommande omgångar: hästar, streck, vinnarodds
     python -m pipeline experter                          # experternas system ur ATG:s tipsartiklar
+    python -m pipeline ranking [--fran D]                # experternas ranking i efterhand ur artiklar som finns kvar
     python -m pipeline kommentarer                       # AI-kommentarer per avdelning (kräver GEMINI_API_KEY)
     python -m pipeline hastinfo [--max 600]              # utrustning och senaste starter (kommande + historik)
     python -m pipeline hastkoll                          # Hästkoll: AI bedömer senaste loppen (kräver GEMINI_API_KEY)
@@ -126,7 +127,7 @@ def steg_experter(conn) -> None:
     if not kommande:
         return
     try:
-        system, varningar = atgtips.hamta_expertsystem(kommande)
+        system, varningar, rankingar = atgtips.hamta_expertsystem(kommande)
     except Exception as e:  # en valfri källa får aldrig stoppa pipelinen
         log.error("Experter: kunde inte hämta systemen: %s", e)
         _satt_status(conn, "status:experter", {"ok": False, "fel": str(e)[:200]})
@@ -134,6 +135,9 @@ def steg_experter(conn) -> None:
     for v in varningar:
         log.warning("Experter: %s", v)
     n = lagring.spara_expertsystem(conn, system, nu_utc())
+    nr = lagring.spara_ranking(conn, rankingar, nu_utc())
+    if nr:
+        log.info("Experter: ranking för %d avdelningar (%s)", nr, ", ".join(sorted({r["serie"] for r in rankingar})))
     _satt_status(conn, "status:experter", {"ok": True, "fel": None, "hittade": n})
     log.info("Experter: %d system sparade (%s)", n, ", ".join(sorted({f"{s.namn}" for s in system})) or "inga")
 
@@ -247,6 +251,8 @@ def main(argv=None) -> int:
     sub = p.add_subparsers(dest="kommando", required=True)
     for k in ("auto", "planerad", "atg", "experter", "kommentarer", "resultat", "statistik", "migrera", "vakt"):
         sub.add_parser(k)
+    rk = sub.add_parser("ranking")
+    rk.add_argument("--fran", default="2026-10-17", help="omgångar från detta datum")
     oa = sub.add_parser("oddsanalys")
     oa.add_argument("--fran", default="2026-10-24", help="bara omgångar från detta datum")
     sa = sub.add_parser("skrallanalys")
@@ -279,6 +285,18 @@ def main(argv=None) -> int:
     if a.kommando == "vakt":
         for rad in vakt.kontrollera(conn):
             print(rad)
+        return 0
+    if a.kommando == "ranking":
+        ids = [r[0] for r in conn.execute(
+            f"SELECT id FROM omgangar WHERE spelform IN ({_SPELFORMER}) AND datum >= ? ORDER BY spelstopp", (a.fran,))]
+        try:
+            rankingar = atgtips.hamta_rankingar_i_efterhand(ids)
+        except HamtningsFel as e:
+            log.error("Ranking: %s", e)
+            return 1
+        n = lagring.spara_ranking(conn, rankingar, nu_utc())
+        log.info("Ranking: %d avdelningar sparade i %d omgångar (%s)", n, len({r["omgang_id"] for r in rankingar}),
+                 ", ".join(sorted({r["serie"] for r in rankingar})) or "inga")
         return 0
     if a.kommando == "oddsanalys":
         from .model import oddsanalys
