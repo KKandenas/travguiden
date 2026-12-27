@@ -14,7 +14,7 @@ tidslinje med kontrollpunkter, beslutsregler, testat och inte infört) och DATAK
   **Oddsens chans**, inte bara mot strecken – annars syns snedvridningen för lågt streckade hästar som en falsk
   effekt. Återbetalning i backtestet är brusig (ett fåtal storvinster avgör); använd logloss walk-forward och
   vinstandel mot förväntan som huvudmått.
-- **Testat och inte infört** (gör inte om utan ny anledning): spår, tillägg, kusk- och hästform, kuskbyte,
+- **Testat och inte infört** (gör inte om utan ny anledning): spår, tillägg, kusk- och hästform, kuskens hemmabana, kuskbyte,
   vagnbyte, vila, fartindex, klassbyte, skrällar i 3–10 % streck, λ ≥ 0,45, radval av de bästa enskilda raderna och
   reducering av större system. Se FARDPLAN.md.
 - Föreslå gärna nästa steg, men gör inget större utan att användaren valt.

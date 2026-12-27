@@ -124,6 +124,7 @@ Detaljerna finns i README.
 | Formfällan (skrällanalysen, okt 2026) | Lågt streckade hästar som vann senast eller vinner ofta i år vann 0,80 gånger så ofta som Oddsen räknade med. Hittad i historiken, så den avgörs på lopp från 25 okt 2026. |
 | Gemensam kalibrering för V75 och V85 | V75-strecken var redan välkalibrerade; separat exponent per spelform infördes. |
 | Fartindex (km-tid mot bana, distans, startmetod, underlag) | Walk-forward +0,0001 ± 0,0009, ingen trend. Inprisat. |
+| Kuskens hemmabana (27 dec 2026): banan där kusken kört flest gånger senaste året, minst 15 starter, bara starter före loppet | 2 204 lopp: på hemmabanan vann 430 mot Oddsens 404,9 ± 17,3 (+1,5 sf). Ingen tydlig effekt. Bieffekt: kuskar med färre än 15 starter i vår data vann 81 mot 104,6 ± 9,1 (−2,6 sf), men 2026 (med vinnarodds) 24 mot 21,8 – mönstret höll inte i den nya modellen. |
 | Klassbyte (förstapris i senaste loppen mot dagens) | Walk-forward +0,0005 ± 0,0006, ingen trend. Inprisat. |
 | Underlag – tung bana (2 nov 2026) | Bara 3 % av V-loppen (66 av 2 131) gick på dead/heavy. Där vann storfavoriterna 0,72 ± 0,24 och hästar under 5 % streck 1,46 ± 0,44 gånger det Oddsen räknade med – samma riktning (fler skrällar), men inom brusets ram. Hästens egna resultat på tung bana går inte att testa (bara de 5 senaste starterna sparas). Ta upp igen efter vintern med fler tunga och vinterbanor. |
 | Skrällar bara i 3–10 % streck | Kandidaterna vann inte oftare än strecken sa; nuvarande regel behölls. |
