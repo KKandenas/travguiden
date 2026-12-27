@@ -125,3 +125,13 @@ def test_atg_uppdaterar_kanda_omgangar_nar_products_strular(conn, monkeypatch):
     monkeypatch.setattr(cli, "_spara_spel", lambda c, sid: sparade.append(sid) or True)
     assert cli.steg_atg(conn) is False                                   # felet syns fortfarande
     assert "V75_2099-11-28_5_5" in sparade                               # men den kommande omgången uppdateras
+
+
+def test_avdelningarna_i_loppnummerordning_aven_om_starttiderna_andras():
+    """23 dec 2026 bytte avdelning 1 och 2 plats när de ordnades efter starttid."""
+    d = las_fixture("atg_v85_kommande.json")
+    lopp = d["races"]
+    lopp[0]["startTime"], lopp[1]["startTime"] = lopp[1]["startTime"], lopp[0]["startTime"]
+    o = atg.tolka_spel(d, HAMTAD)
+    assert [a.loppnr for a in o.avdelningar] == sorted(a.loppnr for a in o.avdelningar)
+    assert o.avdelningar[0].loppnr == min(r["number"] for r in lopp)

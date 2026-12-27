@@ -114,7 +114,9 @@ def tolka_spel(spel: dict, hamtad: str) -> Omgang:
     ar = datum[:4]
 
     avdelningar: List[Avdelning] = []
-    for i, r in enumerate(sorted(lopp, key=lambda r: r.get("startTime") or ""), start=1):
+    # Avdelningarna i loppnummerordning, inte efter starttid: 23 december 2026 bytte avdelning 1 och 2 plats en
+    # stund (troligen ändrade starttider hos ATG), och strecken för hästarna raderades eftersom de såg utbytta ut.
+    for i, r in enumerate(sorted(lopp, key=lambda r: (r.get("number") or 99, r.get("startTime") or "")), start=1):
         oms = ((r.get("pools") or {}).get("vinnare") or {}).get("turnover")
         likvid = oms is None or oms / 100 >= MIN_VINNARPOOL
         starter = [_tolka_start(s, ar, likvid, spelform) for s in r.get("starts") or []]

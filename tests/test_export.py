@@ -62,3 +62,20 @@ def test_spelregler_i_exporten(conn):
     assert d["spel"]["antal_avd"] == 7 and d["spel"]["vinstgrupper"] == [7, 6, 5]
     h = {o["id"]: o for o in export.historik(conn)["omgangar"]}
     assert h["V75_2025-10-11_5_7"]["spelform"] == "V75" and len(h["V75_2025-10-11_5_7"]["avd"]) == 7
+
+
+def test_kupongen_behaller_omgangen_efter_spelstopp_tills_resultatet_finns(conn):
+    """V75 varje dag i jul 2026: dagens omgång syntes ingenstans mellan spelstopp och resultat."""
+    from datetime import datetime, timezone
+    for oid, stopp, avgjord in [("V75_2026-12-25_27_5", "2026-12-25T15:04:39Z", 1),
+                                ("V75_2026-12-26_5_5", "2026-12-26T14:00:55Z", 0),
+                                ("V75_2026-12-27_32_5", "2026-12-27T14:00:00Z", 0)]:
+        conn.execute("INSERT INTO omgangar (id, spelform, datum, bana, spelstopp, status, avgjord) VALUES (?, 'V75', ?, 'X', ?, 'x', ?)",
+                     (oid, oid[4:14], stopp, avgjord))
+    utc = lambda s: datetime.fromisoformat(s).replace(tzinfo=timezone.utc)
+    assert export.kupongens_omgang(conn, utc("2026-12-26T10:00:00")) == "V75_2026-12-26_5_5"   # före spelstopp
+    assert export.kupongens_omgang(conn, utc("2026-12-26T15:30:00")) == "V75_2026-12-26_5_5"   # efter, inget resultat
+    conn.execute("UPDATE omgangar SET avgjord = 1 WHERE id = 'V75_2026-12-26_5_5'")
+    assert export.kupongens_omgang(conn, utc("2026-12-26T16:30:00")) == "V75_2026-12-27_32_5"  # avgjord: nästa
+    conn.execute("UPDATE omgangar SET avgjord = 0 WHERE id = 'V75_2026-12-26_5_5'")
+    assert export.kupongens_omgang(conn, utc("2026-12-27T08:00:00")) == "V75_2026-12-27_32_5"  # resultat uteblev i 12 h

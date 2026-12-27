@@ -206,13 +206,26 @@ def exportera_omgang(conn: sqlite3.Connection, omgang_id: Optional[str], till: s
     _skriv(Path(till), omgang_data(conn, omgang_id, dolj_resultat))
 
 
-def exportera_allt(conn: sqlite3.Connection) -> None:
-    nu = nu_utc()
+# Så länge en omgång efter spelstopp får stå kvar på kupongen i väntan på resultatet
+KUPONG_EFTER_SPELSTOPP = timedelta(hours=12)
+
+
+def kupongens_omgang(conn: sqlite3.Connection, nu: Optional[datetime] = None) -> Optional[str]:
+    """Omgången på kupongen: den tidigaste som inte är avgjord, även efter spelstopp, tills resultatet finns
+    (högst KUPONG_EFTER_SPELSTOPP). Annars syntes dagens omgång ingenstans mellan spelstopp och resultat när
+    V75 gick varje dag i julas: kupongen visade morgondagens och Förra omgången gårdagens."""
+    nu = nu or datetime.now(timezone.utc)
+    gransen = (nu - KUPONG_EFTER_SPELSTOPP).strftime("%Y-%m-%dT%H:%M:%SZ")
     rad = conn.execute(f"SELECT id FROM omgangar WHERE spelform IN ({_SPELFORMER}) AND avgjord = 0 AND spelstopp > ? "
-                       "ORDER BY spelstopp LIMIT 1", (nu,)).fetchone() or \
+                       "ORDER BY spelstopp LIMIT 1", (gransen,)).fetchone() or \
         conn.execute(f"SELECT id FROM omgangar WHERE spelform IN ({_SPELFORMER}) ORDER BY spelstopp DESC LIMIT 1").fetchone()
-    if rad:
-        d = omgang_data(conn, rad[0])
+    return rad[0] if rad else None
+
+
+def exportera_allt(conn: sqlite3.Connection) -> None:
+    kupong = kupongens_omgang(conn)
+    if kupong:
+        d = omgang_data(conn, kupong)
         d["statistik"] = _installning(conn, "statistik")
         d["drift"] = bygg_drift(conn)
         _skriv(config.DOCS_DIR / "omgang.json", d)
