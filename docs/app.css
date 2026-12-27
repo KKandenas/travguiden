@@ -201,6 +201,8 @@ h1 { font-family: var(--rubrikfont); font-size: 36px; font-weight: 800; line-hei
 .avd.miss .bricka { background: var(--dampad); }
 .vann-annan { font-size: 12px; color: var(--fel); font-weight: 600; align-self: center; }
 .avd-kropp .loppnamn { font-size: 12.5px; color: var(--dampad); padding: 8px 12px 0; }
+.avd-kropp .ranking-rad { font-size: 13px; color: var(--text); padding: 4px 12px 0; }
+.avd-kropp .ranking-rad b { font-weight: 700; color: var(--dampad); }
 .ai-kommentar {
   margin: 8px 12px 4px; padding: 9px 11px; border-radius: 10px; background: var(--yta-2);
   border-left: 3px solid var(--gul); font-size: 14px; line-height: 1.45;

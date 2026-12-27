@@ -79,3 +79,17 @@ def test_kupongen_behaller_omgangen_efter_spelstopp_tills_resultatet_finns(conn)
     assert export.kupongens_omgang(conn, utc("2026-12-26T16:30:00")) == "V75_2026-12-27_32_5"  # avgjord: nästa
     conn.execute("UPDATE omgangar SET avgjord = 0 WHERE id = 'V75_2026-12-26_5_5'")
     assert export.kupongens_omgang(conn, utc("2026-12-27T08:00:00")) == "V75_2026-12-27_32_5"  # resultat uteblev i 12 h
+
+
+def test_ranking_i_exporten(conn):
+    _fyll(conn)
+    o = conn.execute("SELECT id FROM omgangar WHERE avgjord = 0").fetchone()[0]
+    nr = [r[0] for r in conn.execute("SELECT nr FROM starter s JOIN avdelningar a ON a.id = s.avdelning_id "
+                                     "WHERE a.omgang_id = ? AND a.avd = 2 ORDER BY nr", (o,))]
+    lagring.spara_ranking(conn, [{"omgang_id": o, "serie": "Handler", "artikel": "x", "avd": 2,
+                                  "lista": [(nr[3], "A"), (nr[1], "A"), (nr[0], "B")]}], "t")
+    d = export.omgang_data(conn, o)
+    assert d["avdelningar"][1]["ranking"] == [{"serie": "Handler", "a": [nr[3], nr[1]], "b": [nr[0]]}]
+    hast = {h["nr"]: h for h in d["avdelningar"][1]["hastar"]}
+    assert hast[nr[1]]["rank"] == [{"serie": "Handler", "kod": "A2"}] and hast[nr[0]]["rank"][0]["kod"] == "B1"
+    assert "rank" not in hast[nr[2]] and "ranking" not in d["avdelningar"][0]

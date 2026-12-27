@@ -1,9 +1,9 @@
 import {
   BUDGETAR, RADPRIS, VARDE_GRANS, deltagare, folketsChans, kronor, optimera, ratta, sammanfattning, skrallchanser,
   skrallKrav, vinst,
-} from "./optimizer.js?v=20261125a";
-import { KALLOR, PERIODER, backtesta, iPeriod, sammanstall } from "./backtest.js?v=20261125a";
-import * as minaSpel from "./minaspel.js?v=20261125a";
+} from "./optimizer.js?v=20261227a";
+import { KALLOR, PERIODER, backtesta, iPeriod, sammanstall } from "./backtest.js?v=20261227a";
+import * as minaSpel from "./minaspel.js?v=20261227a";
 
 const $ = (id) => document.getElementById(id);
 const LAGRING = "travguiden";
@@ -543,6 +543,8 @@ function ritaAvdelningar(lista, data, val, lasningar, oppna, interaktiv, kalla, 
         el("p", { class: "loppnamn", text: [`Lopp ${a.loppnr}`, METOD[a.startmetod], kortLoppnamn(a.namn)].filter(Boolean).join(" · "),
           title: a.namn || "" }),
         a.kommentar ? el("p", { class: "ai-kommentar" }, el("span", { class: "ai-etikett", text: "AI" }), a.kommentar) : null,
+        ...(a.ranking || []).map((r) => el("p", { class: "ranking-rad" },
+          el("b", { text: `Ranking (${r.serie}):` }), ` ${rankText(r)}`)),
         el("ul", { class: "hastar" }, ...a.hastar.map((h) => hastRad(a, h, andel[h.nr], valda.has(h.nr), last.has(h.nr) && spik == null,
           vinnare.has(h.nr), oppna.has(`${a.avd}-${h.nr}`), interaktiv,
           { skrall: skrall === h.nr, experter: experter(a, h), spikad: spik === h.nr, utesluten: ute.has(h.nr) })))) : null);
@@ -576,6 +578,10 @@ function expertInfo(data) {
     namn: (h.experter || []).map((e) => data.experter[e].namn + (perAvd[`${a.avd}-${e}`] === 1 ? " (spik)" : "")),
   });
 }
+
+/** "A 10, 2 · B 6, 4, 7" – experternas ranking i ordning, A-hästarna först. */
+const rankText = (r) => [r.a.length ? `A ${r.a.join(", ")}` : null, r.b.length ? `B ${r.b.join(", ")}` : null]
+  .filter(Boolean).join(" · ");
 
 function kortLoppnamn(namn) {
   if (!namn) return "";
@@ -612,7 +618,8 @@ function hastRad(a, h, andel, vald, last, vann, oppen, interaktiv, extra = {}) {
   const ute = Boolean(extra.utesluten) && !struken;
   const klass = ["hast", vald && "vald", last && "last", ute && "utesluten", struken && "struken", vann && "vinnare"]
     .filter(Boolean).join(" ");
-  const undertext = [h.kusk, a.startmetod === "auto" && h.spar ? `spår ${h.spar}` : null,
+  // Rankingen direkt efter kusken: undertexten klipps i mobilen, och den ska synas i listan
+  const undertext = [h.kusk, h.rank?.length ? `rank ${h.rank.map((r) => r.kod).join("/")}` : null, a.startmetod === "auto" && h.spar ? `spår ${h.spar}` : null,
     h.distans && a.distans && h.distans > a.distans ? `+${h.distans - a.distans} m` : null,
     exp && exp.antal ? `${exp.antal}/${exp.totalt} experter` : null,
     h.tidigare?.length ? `form ${formText(h.tidigare)}` : null,
@@ -670,6 +677,7 @@ function detaljer(h, andel, id, exp, a) {
     ["Hästkoll (AI, test)", h.hastkoll ? `${HASTKOLL[h.hastkoll.bedomning]}${h.hastkoll.motivering ? ` – ${h.hastkoll.motivering}` : ""}` : null],
     ["Senast", dagar != null ? `${dagar} dagar sedan${kuskbyte(h) ? ` · kördes då av ${h.tidigare[0].kusk}` : ""}` : null],
     ["Experter", exp ? (exp.namn.length ? `${exp.antal} av ${exp.totalt}: ${exp.namn.join(", ")}` : `ingen av ${exp.totalt}`) : null],
+    ["Ranking", h.rank?.length ? h.rank.map((r) => `${r.kod} hos ${r.serie}`).join(", ") : null],
   ].filter(([, v]) => v);
   const v = andel ? andel.chans - andel.streck : null;
   return el("div", { class: "detaljer", id },
@@ -1043,7 +1051,7 @@ function perInsatsRuta(historik) {
       };
       try {
         // Egen tråd: sidan fryser inte och beräkningen går i full fart (10–15 s)
-        const w = new Worker("backtest_worker.js?v=20261125a", { type: "module" });
+        const w = new Worker("backtest_worker.js?v=20261227a", { type: "module" });
         w.onmessage = (m) => {
           if (m.data.framsteg) knapp.textContent = `Räknar … ${Math.round(m.data.framsteg * 100)} %`;
           if (m.data.klar) { w.terminate(); klart(m.data.klar); }

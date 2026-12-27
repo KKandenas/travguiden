@@ -71,6 +71,15 @@ def omgang_data(conn: sqlite3.Connection, omgang_id: str, dolj_resultat: bool = 
     for i, e in enumerate(system):
         for v in conn.execute("SELECT avd, nr FROM expertval WHERE system_id = ?", (e["id"],)):
             valda.setdefault((v["avd"], v["nr"]), []).append(i)
+    # Experternas ranking: avd -> [{serie, a: [nr], b: [nr]}] och (avd, nr) -> [{serie, kod: "A1"}]
+    ranking: dict = {}
+    rank_per_hast: dict = {}
+    for r in conn.execute("SELECT serie, avd, nr, grupp FROM expertranking WHERE omgang_id = ? ORDER BY serie, avd, plats",
+                          (omgang_id,)):
+        lista = ranking.setdefault(r["avd"], {}).setdefault(r["serie"], {"serie": r["serie"], "a": [], "b": []})
+        grupp = lista[r["grupp"].lower()]
+        grupp.append(r["nr"])
+        rank_per_hast.setdefault((r["avd"], r["nr"]), []).append({"serie": r["serie"], "kod": f"{r['grupp']}{len(grupp)}"})
     avdelningar = []
     for a in conn.execute("SELECT * FROM avdelningar WHERE omgang_id = ? ORDER BY avd", (omgang_id,)):
         hastar = []
@@ -111,6 +120,8 @@ def omgang_data(conn: sqlite3.Connection, omgang_id: str, dolj_resultat: bool = 
                 h["chans_hk"] = round(s["chans_hk"], 4)
             if system:
                 h["experter"] = valda.get((a["avd"], s["nr"]), [])     # index i "experter" nedan
+            if (a["avd"], s["nr"]) in rank_per_hast:
+                h["rank"] = rank_per_hast[(a["avd"], s["nr"])]
             if s["struken"]:
                 h["struken"] = True
             if not dolj_resultat and s["placering"] is not None:
@@ -121,6 +132,8 @@ def omgang_data(conn: sqlite3.Connection, omgang_id: str, dolj_resultat: bool = 
         k = conn.execute("SELECT text FROM kommentarer WHERE omgang_id = ? AND avd = ?", (omgang_id, a["avd"])).fetchone()
         if k:
             avd["kommentar"] = k[0]
+        if a["avd"] in ranking:
+            avd["ranking"] = list(ranking[a["avd"]].values())
         if a["vinnare"] and not dolj_resultat:
             avd["vinnare"] = [int(x) for x in a["vinnare"].split(",")]
         avdelningar.append(avd)

@@ -1,6 +1,6 @@
 // Räknar backtestet för alla förslag och insatser i en egen tråd, så att sidan inte fryser (app.js → perInsatsRuta).
-import { backtestaAlla } from "./backtest.js?v=20261125a";
-import { BUDGETAR } from "./optimizer.js?v=20261125a";
+import { backtestaAlla } from "./backtest.js?v=20261227a";
+import { BUDGETAR } from "./optimizer.js?v=20261227a";
 
 self.onmessage = (e) => {
   let senast = 0;
